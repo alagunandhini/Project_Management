@@ -2,6 +2,9 @@ const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
 
+const authRoutes = require("./Routes/authRoutes");
+const authenticateToken = require("./Middleware/authMiddleware");
+
 const app = express();
 
 app.use(cors());
@@ -13,5 +16,9 @@ app.get("/", (req, res) => {
         message: "Project Management API is running"
     });
 });
+
+// Authentication routes
+app.use("/api/auth", authRoutes);
+
 
 module.exports = app;
