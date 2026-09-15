@@ -7,6 +7,7 @@ const authRoutes = require("./Routes/authRoutes");
 const authenticateToken = require("./Middleware/authMiddleware");
 const projectRoutes = require("./Routes/projectRoutes");
 const taskRoutes = require("./Routes/taskRoutes");
+const errorHandler = require("./Middleware/errorHandler");
 
 const app = express();
 
@@ -28,4 +29,6 @@ app.use("/api/projects", projectRoutes);
 app.use("/api/tasks", taskRoutes);
 
 
+// Handle errors that reach the application level
+app.use(errorHandler);
 module.exports = app;
