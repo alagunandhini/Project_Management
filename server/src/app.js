@@ -4,6 +4,7 @@ const morgan = require("morgan");
 
 const authRoutes = require("./Routes/authRoutes");
 const authenticateToken = require("./Middleware/authMiddleware");
+const projectRoutes = require("./Routes/projectRoutes");
 
 const app = express();
 
@@ -19,6 +20,8 @@ app.get("/", (req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+// Project routes
+app.use("/api/projects", projectRoutes);
 
 
 module.exports = app;
