@@ -44,26 +44,46 @@ const createProject = async (req, res) => {
 // Get all projects belonging to the logged-in user
 const getProjects = async (req, res) => {
     try {
-        const result = await pool.query(
-            `SELECT *
-             FROM projects
-             WHERE user_id = $1
-             ORDER BY created_at DESC`,
-            [req.userId]
-        );
+        const userId = req.userId;
 
-        res.status(200).json({
-            projects: result.rows
-        });
+        const { search, status } = req.query;
+
+        let query = `
+            SELECT *
+            FROM projects
+            WHERE user_id = $1
+        `;
+
+        const params = [userId];
+        let paramIndex = 2;
+
+        // Search projects by name
+        if (search) {
+            query += ` AND name ILIKE $${paramIndex}`;
+            params.push(`%${search}%`);
+            paramIndex++;
+        }
+
+        // Filter projects by status
+        if (status) {
+            query += ` AND status = $${paramIndex}`;
+            params.push(status);
+            paramIndex++;
+        }
+
+        query += " ORDER BY created_at DESC";
+
+        const result = await pool.query(query, params);
+
+        res.status(200).json(result.rows);
     } catch (error) {
         console.error("Get projects error:", error.message);
 
         res.status(500).json({
-            message: "Something went wrong"
+            message: "Failed to get projects"
         });
     }
 };
-
 
 // Get one project belonging to the logged-in user
 const getProjectById = async (req, res) => {

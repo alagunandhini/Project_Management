@@ -69,24 +69,51 @@ const createTask = async (req, res) => {
 // Get all tasks from the logged-in user's projects
 const getTasks = async (req, res) => {
     try {
-        const result = await pool.query(
-            `SELECT tasks.*
-             FROM tasks
-             INNER JOIN projects
-                 ON tasks.project_id = projects.id
-             WHERE projects.user_id = $1
-             ORDER BY tasks.created_at DESC`,
-            [req.userId]
-        );
+        const userId = req.userId;
 
-        res.status(200).json({
-            tasks: result.rows
-        });
+        const { search, status, priority } = req.query;
+
+        let query = `
+            SELECT t.*
+            FROM tasks t
+            JOIN projects p ON t.project_id = p.id
+            WHERE p.user_id = $1
+        `;
+
+        const params = [userId];
+        let paramIndex = 2;
+
+        // Search tasks by name
+        if (search) {
+            query += ` AND t.name ILIKE $${paramIndex}`;
+            params.push(`%${search}%`);
+            paramIndex++;
+        }
+
+        // Filter tasks by status
+        if (status) {
+            query += ` AND t.status = $${paramIndex}`;
+            params.push(status);
+            paramIndex++;
+        }
+
+        // Filter tasks by priority
+        if (priority) {
+            query += ` AND t.priority = $${paramIndex}`;
+            params.push(priority);
+            paramIndex++;
+        }
+
+        query += " ORDER BY t.created_at DESC";
+
+        const result = await pool.query(query, params);
+
+        res.status(200).json(result.rows);
     } catch (error) {
         console.error("Get tasks error:", error.message);
 
         res.status(500).json({
-            message: "Something went wrong"
+            message: "Failed to get tasks"
         });
     }
 };
