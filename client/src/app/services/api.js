@@ -5,7 +5,8 @@ const api = axios.create({
     baseURL: "http://localhost:5000/api"
 });
 
-// Add the JWT token to protected requests
+
+// Add JWT token to protected requests
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem("token");
 
@@ -15,5 +16,24 @@ api.interceptors.request.use((config) => {
 
     return config;
 });
+
+
+// Handle authentication errors from the backend
+api.interceptors.response.use(
+    (response) => response,
+
+    (error) => {
+        if (error.response?.status === 401) {
+            // Remove expired or invalid login information
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+
+            // Send the user back to login
+            window.location.href = "/login";
+        }
+
+        return Promise.reject(error);
+    }
+);
 
 export default api;
