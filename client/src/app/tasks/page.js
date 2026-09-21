@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import AuthGuard from "../components/AuthGuard";
 import Navbar from "../components/Navbar";
 import api from "../services/api";
+import { getApiErrorMessage } from "../services/errorHandler";
 
 export default function TasksPage() {
     const router = useRouter();
@@ -87,44 +88,56 @@ export default function TasksPage() {
     };
 
     // Create or update a task
-    const handleSubmit = async (event) => {
-        event.preventDefault();
+   const handleSubmit = async (event) => {
+    event.preventDefault();
 
-        if (!formData.project_id) {
-            setError("Please select a project");
-            return;
-        }
+    setError("");
 
-        if (!formData.name.trim()) {
-            setError("Task name is required");
-            return;
-        }
+    // A task must belong to a project
+    if (!formData.project_id) {
+        setError("Please select a project");
+        return;
+    }
 
-        try {
-            setSaving(true);
-            setError("");
+    // Task name cannot be empty
+    if (!formData.name.trim()) {
+        setError("Task name is required");
+        return;
+    }
 
-            const data = {
-                ...formData,
-                project_id: Number(formData.project_id)
-            };
+    try {
+        setSaving(true);
 
-            if (editingId) {
-                await api.put(`/tasks/${editingId}`, data);
-            } else {
-                await api.post("/tasks", data);
-            }
+        const data = {
+            ...formData,
+            project_id: Number(formData.project_id)
+        };
 
-            resetForm();
-            fetchTasks();
-        } catch (error) {
-            setError(
-                error.response?.data?.message || "Failed to save task"
+        if (editingId) {
+            await api.put(
+                `/tasks/${editingId}`,
+                data
             );
-        } finally {
-            setSaving(false);
+        } else {
+            await api.post(
+                "/tasks",
+                data
+            );
         }
-    };
+
+        resetForm();
+        fetchTasks();
+    } catch (error) {
+        setError(
+            getApiErrorMessage(
+                error,
+                "Failed to save task"
+            )
+        );
+    } finally {
+        setSaving(false);
+    }
+};
 
     // Fill the form with the selected task
     const handleEdit = (task) => {
@@ -164,10 +177,13 @@ export default function TasksPage() {
 
             fetchTasks();
         } catch (error) {
-            setError(
-                error.response?.data?.message || "Failed to delete task"
-            );
-        }
+    setError(
+        getApiErrorMessage(
+            error,
+            "Failed to delete task"
+        )
+    );
+}
     };
 
     // Mark a task as completed
@@ -188,10 +204,13 @@ export default function TasksPage() {
 
             fetchTasks();
         } catch (error) {
-            setError(
-                error.response?.data?.message || "Failed to complete task"
-            );
-        }
+    setError(
+        getApiErrorMessage(
+            error,
+            "Failed to complete task"
+        )
+    );
+}
     };
 
     // Clear the form

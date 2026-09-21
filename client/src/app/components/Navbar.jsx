@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import api from "../services/api";
 
 export default function Navbar() {
     const router = useRouter();
@@ -10,13 +11,22 @@ export default function Navbar() {
 
     const [menuOpen, setMenuOpen] = useState(false);
 
-    const handleLogout = () => {
+   const handleLogout = async () => {
+    try {
+        // Tell the backend that the user is logging out
+        await api.post("/auth/logout");
+    } catch (error) {
+        // Even if the backend request fails, clear local login data
+        console.error("Logout request failed");
+    } finally {
         // Remove login information from the browser
         localStorage.removeItem("token");
         localStorage.removeItem("user");
 
+        // Send the user back to login
         router.replace("/login");
-    };
+    }
+};
 
     const isActive = (path) => pathname === path;
 

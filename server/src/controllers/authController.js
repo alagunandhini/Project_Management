@@ -102,6 +102,16 @@ const login = async (req, res) => {
     }
 };
 
+// Logout the user
+const logout = (req, res) => {
+    // JWT is stored on the client, so logout is handled by removing it there
+    res.status(200).json({
+        message: "Logout successful"
+    });
+};
+
 module.exports = {
-    register,login
+    register,
+    login,
+    logout
 };

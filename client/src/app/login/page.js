@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import api from "@/app/services/api";
+import { getApiErrorMessage } from "../services/errorHandler";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -24,47 +25,57 @@ export default function LoginPage() {
         });
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+   const handleSubmit = async (event) => {
+    event.preventDefault();
 
-        setError("");
+    setError("");
 
-        // Basic frontend validation
-        if (!formData.email.trim()) {
-            setError("Email is required");
-            return;
-        }
+    // Validate the form before calling the API
+    if (!formData.email.trim()) {
+        setError("Email is required");
+        return;
+    }
 
-        if (!formData.password) {
-            setError("Password is required");
-            return;
-        }
+    if (!formData.email.includes("@")) {
+        setError("Please provide a valid email");
+        return;
+    }
 
-        try {
-            setLoading(true);
+    if (!formData.password) {
+        setError("Password is required");
+        return;
+    }
 
-            const response = await api.post("/auth/login", formData);
+    try {
+        setLoading(true);
 
-            // Save JWT for future protected API requests
-            localStorage.setItem("token", response.data.token);
+        const response = await api.post(
+            "/auth/login",
+            formData
+        );
 
-            // Save basic user information for the UI
-            localStorage.setItem(
-                "user",
-                JSON.stringify(response.data.user)
-            );
+        localStorage.setItem(
+            "token",
+            response.data.token
+        );
 
-            router.push("/dashboard");
-        } catch (error) {
-            const message =
-                error.response?.data?.message ||
-                "Login failed. Please try again.";
+        localStorage.setItem(
+            "user",
+            JSON.stringify(response.data.user)
+        );
 
-            setError(message);
-        } finally {
-            setLoading(false);
-        }
-    };
+        router.push("/dashboard");
+    } catch (error) {
+        setError(
+            getApiErrorMessage(
+                error,
+                "Login failed. Please check your credentials."
+            )
+        );
+    } finally {
+        setLoading(false);
+    }
+};
 
     return (
         <main className="flex min-h-screen items-center justify-center bg-gray-100 px-4">

@@ -6,7 +6,7 @@ const validate = (req, res, next) => {
 
     if (!errors.isEmpty()) {
         return res.status(400).json({
-            message: "Validation failed",
+            message: "Please check the entered data",
             errors: errors.array()
         });
     }

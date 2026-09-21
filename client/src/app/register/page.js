@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import api from "@/app/services/api";
+import { getApiErrorMessage } from "../services/errorHandler";
 
 export default function RegisterPage() {
     const router = useRouter();
@@ -25,45 +26,54 @@ export default function RegisterPage() {
         });
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const handleSubmit = async (event) => {
+    event.preventDefault();
 
-        setError("");
+    setError("");
 
-        // Basic frontend validation
-        if (!formData.full_name.trim()) {
-            setError("Full name is required");
-            return;
-        }
+    // Check required fields before sending the request
+    if (!formData.full_name.trim()) {
+        setError("Full name is required");
+        return;
+    }
 
-        if (!formData.email.trim()) {
-            setError("Email is required");
-            return;
-        }
+    if (!formData.email.trim()) {
+        setError("Email is required");
+        return;
+    }
 
-        if (formData.password.length < 6) {
-            setError("Password must be at least 6 characters");
-            return;
-        }
+    if (!formData.email.includes("@")) {
+        setError("Please provide a valid email");
+        return;
+    }
 
-        try {
-            setLoading(true);
+    if (!formData.password) {
+        setError("Password is required");
+        return;
+    }
 
-            await api.post("/auth/register", formData);
+    if (formData.password.length < 6) {
+        setError("Password must be at least 6 characters");
+        return;
+    }
 
-            // Registration successful, go to login
-            router.push("/login");
-        } catch (error) {
-            const message =
-                error.response?.data?.message ||
-                "Registration failed. Please try again.";
+    try {
+        setLoading(true);
 
-            setError(message);
-        } finally {
-            setLoading(false);
-        }
-    };
+        await api.post("/auth/register", formData);
 
+        router.push("/login");
+    } catch (error) {
+        setError(
+            getApiErrorMessage(
+                error,
+                "Registration failed. Please try again."
+            )
+        );
+    } finally {
+        setLoading(false);
+    }
+};
     return (
         <main className="flex min-h-screen items-center justify-center bg-gray-100 px-4">
             <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-md">

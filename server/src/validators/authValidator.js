@@ -10,23 +10,30 @@ const registerValidator = [
     body("email")
         .trim()
         .isEmail()
-        .withMessage("Please provide a valid email"),
+        .withMessage("Please provide a valid email")
+        .normalizeEmail(),
 
     body("password")
+        .notEmpty()
+        .withMessage("Password is required")
         .isLength({ min: 6 })
         .withMessage("Password must be at least 6 characters")
 ];
+
+
 // Validate login form data
 const loginValidator = [
     body("email")
         .trim()
         .isEmail()
-        .withMessage("Please provide a valid email"),
+        .withMessage("Please provide a valid email")
+        .normalizeEmail(),
 
     body("password")
         .notEmpty()
         .withMessage("Password is required")
 ];
+
 
 module.exports = {
     registerValidator,

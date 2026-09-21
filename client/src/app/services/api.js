@@ -23,7 +23,10 @@ api.interceptors.response.use(
     (response) => response,
 
     (error) => {
-        if (error.response?.status === 401) {
+        if (
+            error.response?.status === 401 &&
+            window.location.pathname !== "/login"
+        ) {
             // Remove expired or invalid login information
             localStorage.removeItem("token");
             localStorage.removeItem("user");

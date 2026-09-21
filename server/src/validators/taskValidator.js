@@ -9,7 +9,13 @@ const taskValidator = [
     body("name")
         .trim()
         .notEmpty()
-        .withMessage("Task name is required"),
+        .withMessage("Task name is required")
+        .isLength({ max: 150 })
+        .withMessage("Task name cannot exceed 150 characters"),
+
+    body("description")
+        .optional()
+        .trim(),
 
     body("priority")
         .optional()

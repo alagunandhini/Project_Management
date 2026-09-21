@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import AuthGuard from "../components/AuthGuard";
 import Navbar from "../components/Navbar";
 import api from "../services/api";
+import { getApiErrorMessage } from "../services/errorHandler";
 
 export default function ProjectsPage() {
     const [projects, setProjects] = useState([]);
@@ -64,37 +65,56 @@ export default function ProjectsPage() {
     };
 
     // Create or update a project
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-        setError("");
+    setError("");
 
-        if (!formData.name.trim()) {
-            setError("Project name is required");
-            return;
-        }
+    // Validate project name
+    if (!formData.name.trim()) {
+        setError("Project name is required");
+        return;
+    }
 
-        try {
-            setSaving(true);
+    // Validate date range
+    if (
+        formData.start_date &&
+        formData.end_date &&
+        new Date(formData.end_date) <
+            new Date(formData.start_date)
+    ) {
+        setError("End date cannot be before start date");
+        return;
+    }
 
-            if (editingId) {
-                await api.put(`/projects/${editingId}`, formData);
-            } else {
-                await api.post("/projects", formData);
-            }
+    try {
+        setSaving(true);
 
-            resetForm();
-            fetchProjects();
-        } catch (error) {
-            setError(
-                error.response?.data?.message ||
-                "Failed to save project"
+        if (editingId) {
+            await api.put(
+                `/projects/${editingId}`,
+                formData
             );
-        } finally {
-            setSaving(false);
+        } else {
+            await api.post(
+                "/projects",
+                formData
+            );
         }
-    };
 
+        resetForm();
+        fetchProjects();
+    } catch (error) {
+        setError(
+            getApiErrorMessage(
+                error,
+                "Failed to save project"
+            )
+        );
+    } finally {
+        setSaving(false);
+    }
+};
     // Fill the form with an existing project
     const handleEdit = (project) => {
         setEditingId(project.id);
