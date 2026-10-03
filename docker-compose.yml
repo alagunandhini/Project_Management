@@ -1,0 +1,43 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: project-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: YOUR_PASSWORD
+      POSTGRES_DB: project_management
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    # Check whether PostgreSQL is ready to accept connections
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d project_management"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./server
+    container_name: project-backend
+    ports:
+      - "5000:5000"
+    environment:
+      DB_USER: postgres
+      DB_HOST: postgres
+      DB_NAME: project_management
+      DB_PASSWORD: YOUR_PASSWORD
+      DB_PORT: 5432
+      PORT: 5000
+      JWT_SECRET: your_secret_key
+      JWT_EXPIRES_IN: 1d
+
+    # Start backend only after PostgreSQL is healthy
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
