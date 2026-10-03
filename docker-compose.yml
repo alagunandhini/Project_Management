@@ -12,7 +12,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
-    # Check whether PostgreSQL is ready to accept connections
+    # Check whether PostgreSQL is ready
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d project_management"]
       interval: 5s
@@ -34,10 +34,20 @@ services:
       JWT_SECRET: your_secret_key
       JWT_EXPIRES_IN: 1d
 
-    # Start backend only after PostgreSQL is healthy
+    # Start backend after PostgreSQL is ready
     depends_on:
       postgres:
         condition: service_healthy
+
+  frontend:
+    build: ./client
+    container_name: project-frontend
+    ports:
+      - "3000:3000"
+
+    # Start frontend after backend container starts
+    depends_on:
+      - backend
 
 volumes:
   postgres_data:
