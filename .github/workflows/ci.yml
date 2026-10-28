@@ -1,0 +1,27 @@
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get the project code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check frontend dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Check frontend lint
+        working-directory: client
+        run: npm run lint
