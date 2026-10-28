@@ -4,9 +4,9 @@ services:
     image: postgres:16
     container_name: project-postgres
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: YOUR_PASSWORD
-      POSTGRES_DB: project_management
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5432:5432"
     volumes:
@@ -44,6 +44,12 @@ services:
     container_name: project-frontend
     ports:
       - "3000:3000"
+  
+      # Sync saved code changes from VS Code into Docker
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+      - /app/.next
 
     # Start frontend after backend container starts
     depends_on:

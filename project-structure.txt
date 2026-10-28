@@ -1,0 +1,98 @@
++-- client
+|   +-- public
+|   |   +-- bheem.webp
+|   |   +-- file.svg
+|   |   +-- girl.png
+|   |   +-- girl1.png
+|   |   +-- globe.svg
+|   |   +-- moon.png
+|   |   +-- moonlight-girl.avif
+|   |   +-- next.svg
+|   |   +-- vercel.svg
+|   |   \-- window.svg
+|   +-- src
+|   |   \-- app
+|   |       +-- assistant
+|   |       |   \-- page.js
+|   |       +-- components
+|   |       |   +-- AppShell.jsx
+|   |       |   +-- AuthGuard.jsx
+|   |       |   +-- ChatPanel.jsx
+|   |       |   +-- ChatProvider.jsx
+|   |       |   +-- FloatingChatbot.js
+|   |       |   +-- Navbar.jsx
+|   |       |   \-- TokenUsage.jsx
+|   |       +-- context
+|   |       +-- dashboard
+|   |       |   \-- page.js
+|   |       +-- login
+|   |       |   \-- page.js
+|   |       +-- projects
+|   |       |   \-- page.js
+|   |       +-- register
+|   |       |   \-- page.js
+|   |       +-- services
+|   |       |   +-- api.js
+|   |       |   +-- errorHandler.js
+|   |       |   \-- usageReport.js
+|   |       +-- tasks
+|   |       |   \-- page.js
+|   |       +-- usage
+|   |       |   \-- page.js
+|   |       +-- favicon.ico
+|   |       +-- globals.css
+|   |       +-- layout.js
+|   |       \-- page.js
+|   +-- .dockerignore
+|   +-- .gitignore
+|   +-- Dockerfile
+|   +-- eslint.config.mjs
+|   +-- jsconfig.json
+|   +-- next.config.mjs
+|   +-- package.json
+|   +-- package-lock.json
+|   +-- postcss.config.mjs
+|   \-- README.md
++-- database
+|   \-- schema.sql
++-- server
+|   +-- src
+|   |   +-- config
+|   |   |   \-- database.js
+|   |   +-- controllers
+|   |   |   +-- authController.js
+|   |   |   +-- chatController.js
+|   |   |   +-- dashboardController.js
+|   |   |   +-- projectController.js
+|   |   |   +-- taskController.js
+|   |   |   \-- usageController.js
+|   |   +-- Middleware
+|   |   |   +-- authMiddleware.js
+|   |   |   +-- errorHandler.js
+|   |   |   +-- rateLimiter.js
+|   |   |   \-- validate.js
+|   |   +-- Routes
+|   |   |   +-- authRoutes.js
+|   |   |   +-- chatRoutes.js
+|   |   |   +-- dashboardRoutes.js
+|   |   |   +-- projectRoutes.js
+|   |   |   \-- taskRoutes.js
+|   |   +-- utils
+|   |   +-- validators
+|   |   |   +-- authValidator.js
+|   |   |   +-- projectValidator.js
+|   |   |   \-- taskValidator.js
+|   |   +-- app.js
+|   |   \-- server.js
+|   +-- .env
+|   +-- Dockerfile
+|   +-- package.json
+|   +-- package-lock.json
+|   \-- test-key.js
++-- .env
++-- .gitignore
++-- docker-compose.yml
++-- package.json
++-- package-lock.json
++-- project-structure.txt
+\-- README.md

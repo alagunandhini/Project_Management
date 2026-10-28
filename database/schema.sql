@@ -7,6 +7,8 @@ CREATE TABLE users (
 );
 
 
+
+
 CREATE TABLE projects (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL,

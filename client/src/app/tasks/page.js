@@ -1,16 +1,111 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 
-import AuthGuard from "../components/AuthGuard";
-import Navbar from "../components/Navbar";
+
 import api from "../services/api";
 import { getApiErrorMessage } from "../services/errorHandler";
 
-export default function TasksPage() {
-    const router = useRouter();
+/* ---------- Small icon set (inline SVG, no packages) ---------- */
 
+function Icon({ name, className = "h-4 w-4" }) {
+    const common = {
+        className,
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.8,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        viewBox: "0 0 24 24",
+        "aria-hidden": true,
+    };
+
+    switch (name) {
+        case "plus":
+            return (
+                <svg {...common}>
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+            );
+        case "search":
+            return (
+                <svg {...common}>
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                </svg>
+            );
+        case "list":
+            return (
+                <svg {...common}>
+                    <path d="M9 6h11M9 12h11M9 18h11" />
+                    <path d="M4 6h.01M4 12h.01M4 18h.01" />
+                </svg>
+            );
+        case "folder":
+            return (
+                <svg {...common}>
+                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+                </svg>
+            );
+        case "edit":
+            return (
+                <svg {...common}>
+                    <path d="m14 5 5 5M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z" />
+                </svg>
+            );
+        case "trash":
+            return (
+                <svg {...common}>
+                    <path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3" />
+                </svg>
+            );
+        case "check":
+            return (
+                <svg {...common}>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+                </svg>
+            );
+        case "close":
+            return (
+                <svg {...common}>
+                    <path d="m18 6-12 12M6 6l12 12" />
+                </svg>
+            );
+        case "calendar":
+            return (
+                <svg {...common}>
+                    <rect x="3" y="5" width="18" height="16" rx="3" />
+                    <path d="M3 10h18M8 3v4M16 3v4" />
+                </svg>
+            );
+        default:
+            return null;
+    }
+}
+
+/* ---------- Shared style helpers ---------- */
+
+const inputClass =
+    "w-full rounded-xl border border-[#E4D8EC] bg-[#FCFAFE] px-4 py-3 text-sm text-[#30203D] outline-none transition placeholder:text-[#A596B0] focus:border-[#A58ACB] focus:ring-2 focus:ring-[#EDE2F5]";
+
+const labelClass = "mb-2 block text-sm font-semibold text-[#493755]";
+
+const STATUS_STYLES = {
+    PENDING: { badge: "bg-[#EDE0F8] text-[#7954A1]", dot: "bg-[#A58ACB]" },
+    IN_PROGRESS: { badge: "bg-[#FFE9DE] text-[#B76E4C]", dot: "bg-[#E6A68A]" },
+    COMPLETED: { badge: "bg-[#E4F4E8] text-[#438154]", dot: "bg-[#5FA06F]" },
+};
+
+const PRIORITY_STYLES = {
+    LOW: { badge: "bg-[#E5F0FF] text-[#4775A9]", dot: "bg-[#6C9AD1]" },
+    MEDIUM: { badge: "bg-[#FFF0D8] text-[#A77B32]", dot: "bg-[#E3B558]" },
+    HIGH: { badge: "bg-[#FBECEE] text-[#B64E5D]", dot: "bg-[#D9707E]" },
+};
+
+/* ---------- Page ---------- */
+
+export default function TasksPage() {
     const [tasks, setTasks] = useState([]);
     const [projects, setProjects] = useState([]);
 
@@ -20,7 +115,7 @@ export default function TasksPage() {
         description: "",
         priority: "MEDIUM",
         status: "PENDING",
-        due_date: ""
+        due_date: "",
     });
 
     const [search, setSearch] = useState("");
@@ -28,6 +123,7 @@ export default function TasksPage() {
     const [priorityFilter, setPriorityFilter] = useState("");
 
     const [editingId, setEditingId] = useState(null);
+    const [showForm, setShowForm] = useState(false);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -39,9 +135,7 @@ export default function TasksPage() {
             const response = await api.get("/projects");
             setProjects(response.data);
         } catch (error) {
-            setError(
-                error.response?.data?.message || "Failed to load projects"
-            );
+            setError(getApiErrorMessage(error, "Failed to load projects"));
         }
     };
 
@@ -55,15 +149,13 @@ export default function TasksPage() {
                 params: {
                     search: search || undefined,
                     status: statusFilter || undefined,
-                    priority: priorityFilter || undefined
-                }
+                    priority: priorityFilter || undefined,
+                },
             });
 
             setTasks(response.data);
         } catch (error) {
-            setError(
-                error.response?.data?.message || "Failed to load tasks"
-            );
+            setError(getApiErrorMessage(error, "Failed to load tasks"));
         } finally {
             setLoading(false);
         }
@@ -83,61 +175,64 @@ export default function TasksPage() {
 
         setFormData((previous) => ({
             ...previous,
-            [name]: value
+            [name]: value,
         }));
     };
 
+    // Open a fresh form to add a task
+    const handleAddTask = () => {
+        resetForm();
+        setError("");
+        setShowForm(true);
+    };
+
+    // Close the popup
+    const handleCancel = () => {
+        resetForm();
+        setShowForm(false);
+        setError("");
+    };
+
     // Create or update a task
-   const handleSubmit = async (event) => {
-    event.preventDefault();
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        setError("");
 
-    setError("");
-
-    // A task must belong to a project
-    if (!formData.project_id) {
-        setError("Please select a project");
-        return;
-    }
-
-    // Task name cannot be empty
-    if (!formData.name.trim()) {
-        setError("Task name is required");
-        return;
-    }
-
-    try {
-        setSaving(true);
-
-        const data = {
-            ...formData,
-            project_id: Number(formData.project_id)
-        };
-
-        if (editingId) {
-            await api.put(
-                `/tasks/${editingId}`,
-                data
-            );
-        } else {
-            await api.post(
-                "/tasks",
-                data
-            );
+        if (!formData.project_id) {
+            setError("Please select a project");
+            return;
         }
 
-        resetForm();
-        fetchTasks();
-    } catch (error) {
-        setError(
-            getApiErrorMessage(
-                error,
-                "Failed to save task"
-            )
-        );
-    } finally {
-        setSaving(false);
-    }
-};
+        if (!formData.name.trim()) {
+            setError("Task name is required");
+            return;
+        }
+
+        try {
+            setSaving(true);
+
+            const data = {
+                ...formData,
+                name: formData.name.trim(),
+                project_id: Number(formData.project_id),
+            };
+
+            if (editingId) {
+                await api.put(`/tasks/${editingId}`, data);
+            } else {
+                await api.post("/tasks", data);
+            }
+
+            resetForm();
+            setShowForm(false);
+
+            await fetchTasks();
+        } catch (error) {
+            setError(getApiErrorMessage(error, "Failed to save task"));
+        } finally {
+            setSaving(false);
+        }
+    };
 
     // Fill the form with the selected task
     const handleEdit = (task) => {
@@ -145,19 +240,15 @@ export default function TasksPage() {
 
         setFormData({
             project_id: String(task.project_id),
-            name: task.name,
+            name: task.name || "",
             description: task.description || "",
-            priority: task.priority,
-            status: task.status,
-            due_date: task.due_date
-                ? task.due_date.substring(0, 10)
-                : ""
+            priority: task.priority || "MEDIUM",
+            status: task.status || "PENDING",
+            due_date: task.due_date ? task.due_date.substring(0, 10) : "",
         });
 
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth"
-        });
+        setError("");
+        setShowForm(true);
     };
 
     // Delete a task
@@ -166,24 +257,15 @@ export default function TasksPage() {
             "Are you sure you want to delete this task?"
         );
 
-        if (!confirmed) {
-            return;
-        }
+        if (!confirmed) return;
 
         try {
             setError("");
-
             await api.delete(`/tasks/${id}`);
-
-            fetchTasks();
+            await fetchTasks();
         } catch (error) {
-    setError(
-        getApiErrorMessage(
-            error,
-            "Failed to delete task"
-        )
-    );
-}
+            setError(getApiErrorMessage(error, "Failed to delete task"));
+        }
     };
 
     // Mark a task as completed
@@ -197,20 +279,13 @@ export default function TasksPage() {
                 description: task.description || "",
                 priority: task.priority,
                 status: "COMPLETED",
-                due_date: task.due_date
-                    ? task.due_date.substring(0, 10)
-                    : ""
+                due_date: task.due_date ? task.due_date.substring(0, 10) : "",
             });
 
-            fetchTasks();
+            await fetchTasks();
         } catch (error) {
-    setError(
-        getApiErrorMessage(
-            error,
-            "Failed to complete task"
-        )
-    );
-}
+            setError(getApiErrorMessage(error, "Failed to complete task"));
+        }
     };
 
     // Clear the form
@@ -223,268 +298,353 @@ export default function TasksPage() {
             description: "",
             priority: "MEDIUM",
             status: "PENDING",
-            due_date: ""
+            due_date: "",
         });
     };
 
     // Find project name using project ID
     const getProjectName = (projectId) => {
         const project = projects.find(
-            (item) => item.id === projectId
+            (item) => Number(item.id) === Number(projectId)
         );
 
         return project ? project.name : `Project #${projectId}`;
     };
 
+    const hasFilters = Boolean(search || statusFilter || priorityFilter);
+
     return (
-        <AuthGuard>
-            <Navbar />
+        <>
+            <div className="min-h-screen bg-[#F8F3FC] text-[#332541]">
+            
 
-            <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
-                <div className="mx-auto max-w-6xl">
+                {/* Page banner */}
+                <header className="relative overflow-hidden border-b border-[#E6D9F0] bg-gradient-to-r from-[#E9DDF7] via-[#FFF0E6] to-[#F5E9FF]">
+                    <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/70 blur-3xl" />
 
-                    {/* Page heading */}
-                    <div className="mb-8">
-                        <h1 className="text-3xl font-bold text-gray-900">
-                            Tasks
-                        </h1>
+                    <div className="relative mx-auto flex max-w-7xl flex-col justify-between gap-5 px-5 py-8 sm:flex-row sm:items-center md:px-8 md:py-10">
+                        <div>
+                            <p className="text-xs font-bold uppercase tracking-widest text-[#8A6FA3]">
+                                Workspace
+                            </p>
 
-                        <p className="mt-1 text-gray-600">
-                            Create and manage your project tasks.
-                        </p>
+                            <h1 className="mt-2 text-3xl font-black tracking-tight text-[#30213F] sm:text-4xl">
+                                Tasks
+                            </h1>
+
+                            <p className="mt-2 max-w-xl text-base leading-7 text-[#74627F]">
+                                Make progress, one task at a time.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleAddTask}
+                            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#5B426F] px-5 py-2.5 text-sm font-bold text-white shadow-[0_3px_0_#3F2D4F] transition hover:-translate-y-0.5 hover:bg-[#49345C] active:translate-y-0 active:shadow-none"
+                        >
+                            <Icon name="plus" />
+                            Add task
+                        </button>
                     </div>
+                </header>
 
+                <main className="mx-auto max-w-7xl px-5 py-8 md:px-8 md:py-10">
                     {/* Error message */}
                     {error && (
-                        <div className="mb-6 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                            {error}
+                        <div
+                            role="alert"
+                            className="mb-6 flex items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700"
+                        >
+                            <p>{error}</p>
+
+                            <button
+                                type="button"
+                                onClick={() => setError("")}
+                                className="shrink-0 rounded-md p-0.5 transition hover:bg-red-100"
+                                aria-label="Dismiss error"
+                            >
+                                <Icon name="close" />
+                            </button>
                         </div>
                     )}
 
-                    {/* Create / Edit form */}
-                    <section className="mb-8 rounded-lg bg-white p-6 shadow-sm">
-                        <div className="mb-5 flex items-center justify-between">
-                            <h2 className="text-xl font-semibold text-gray-900">
-                                {editingId
-                                    ? "Edit Task"
-                                    : "Create Task"}
-                            </h2>
-
-                            {editingId && (
-                                <button
-                                    type="button"
-                                    onClick={resetForm}
-                                    className="text-sm text-gray-500 hover:text-gray-800"
-                                >
-                                    Cancel
-                                </button>
-                            )}
-                        </div>
-
-                        <form
-                            onSubmit={handleSubmit}
-                            className="grid gap-5 md:grid-cols-2"
+                    {/* Add/Edit task popup */}
+                    {showForm && (
+                        <div
+                            className="fixed inset-0 z-50 flex items-center justify-center bg-[#21152D]/60 p-4 backdrop-blur-sm"
+                            onClick={handleCancel}
                         >
-                            {/* Project */}
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700">
-                                    Project
-                                </label>
-
-                                <select
-                                    name="project_id"
-                                    value={formData.project_id}
-                                    onChange={handleChange}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                                >
-                                    <option value="">
-                                        Select project
-                                    </option>
-
-                                    {projects.map((project) => (
-                                        <option
-                                            key={project.id}
-                                            value={project.id}
+                            <div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="task-form-title"
+                                className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E6DCEC] bg-white shadow-2xl"
+                                onClick={(event) => event.stopPropagation()}
+                            >
+                                {/* Popup heading */}
+                                <div className="flex items-center justify-between border-b border-[#EEE7F3] bg-[#FAF7FC] px-6 py-5">
+                                    <div>
+                                        <h2
+                                            id="task-form-title"
+                                            className="text-lg font-bold text-[#2E1F3C]"
                                         >
-                                            {project.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                                            {editingId ? "Edit task" : "New task"}
+                                        </h2>
 
-                            {/* Task name */}
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700">
-                                    Task Name
-                                </label>
+                                        <p className="mt-0.5 text-sm text-[#877792]">
+                                            {editingId
+                                                ? "Update the details below."
+                                                : "Plan your next step."}
+                                        </p>
+                                    </div>
 
-                                <input
-                                    type="text"
-                                    name="name"
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    placeholder="Enter task name"
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                                />
-                            </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleCancel}
+                                        disabled={saving}
+                                        aria-label="Close popup"
+                                        className="rounded-lg p-2 text-[#82738F] transition hover:bg-[#EEE5F5] hover:text-[#6D4B8D] disabled:opacity-50"
+                                    >
+                                        <Icon name="close" className="h-5 w-5" />
+                                    </button>
+                                </div>
 
-                            {/* Description */}
-                            <div className="md:col-span-2">
-                                <label className="mb-1 block text-sm font-medium text-gray-700">
-                                    Description
-                                </label>
-
-                                <textarea
-                                    name="description"
-                                    value={formData.description}
-                                    onChange={handleChange}
-                                    placeholder="Enter task description"
-                                    rows="3"
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                                />
-                            </div>
-
-                            {/* Priority */}
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700">
-                                    Priority
-                                </label>
-
-                                <select
-                                    name="priority"
-                                    value={formData.priority}
-                                    onChange={handleChange}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                                {/* Task form */}
+                                <form
+                                    onSubmit={handleSubmit}
+                                    className="max-h-[75vh] space-y-5 overflow-y-auto p-6"
                                 >
-                                    <option value="LOW">Low</option>
-                                    <option value="MEDIUM">Medium</option>
-                                    <option value="HIGH">High</option>
-                                </select>
+                                    <div>
+                                        <label className={labelClass}>
+                                            Project{" "}
+                                            <span className="text-[#B64E5D]">*</span>
+                                        </label>
+
+                                        <select
+                                            name="project_id"
+                                            value={formData.project_id}
+                                            onChange={handleChange}
+                                            required
+                                            className={inputClass}
+                                        >
+                                            <option value="">Select project</option>
+
+                                            {projects.map((project) => (
+                                                <option
+                                                    key={project.id}
+                                                    value={project.id}
+                                                >
+                                                    {project.name}
+                                                </option>
+                                            ))}
+                                        </select>
+
+                                        {projects.length === 0 && (
+                                            <p className="mt-2 text-xs text-[#877792]">
+                                                Create a project first to assign a task.
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className={labelClass}>
+                                            Task name{" "}
+                                            <span className="text-[#B64E5D]">*</span>
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleChange}
+                                            placeholder="Enter task name"
+                                            required
+                                            className={inputClass}
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className={labelClass}>
+                                            Description
+                                        </label>
+
+                                        <textarea
+                                            name="description"
+                                            value={formData.description}
+                                            onChange={handleChange}
+                                            placeholder="Describe this task..."
+                                            rows="3"
+                                            className={inputClass}
+                                        />
+                                    </div>
+
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div>
+                                            <label className={labelClass}>
+                                                Priority
+                                            </label>
+
+                                            <select
+                                                name="priority"
+                                                value={formData.priority}
+                                                onChange={handleChange}
+                                                className={inputClass}
+                                            >
+                                                <option value="LOW">Low</option>
+                                                <option value="MEDIUM">Medium</option>
+                                                <option value="HIGH">High</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label className={labelClass}>
+                                                Status
+                                            </label>
+
+                                            <select
+                                                name="status"
+                                                value={formData.status}
+                                                onChange={handleChange}
+                                                className={inputClass}
+                                            >
+                                                <option value="PENDING">Pending</option>
+                                                <option value="IN_PROGRESS">
+                                                    In progress
+                                                </option>
+                                                <option value="COMPLETED">Completed</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className={labelClass}>Due date</label>
+
+                                        <input
+                                            type="date"
+                                            name="due_date"
+                                            value={formData.due_date}
+                                            onChange={handleChange}
+                                            className={inputClass}
+                                        />
+                                    </div>
+
+                                    {/* Form buttons */}
+                                    <div className="flex justify-end gap-3 border-t border-[#EEE7F3] pt-5">
+                                        <button
+                                            type="button"
+                                            onClick={handleCancel}
+                                            disabled={saving}
+                                            className="rounded-full border border-[#D6C4E5] bg-white px-5 py-2.5 text-sm font-bold text-[#644C78] transition hover:bg-[#F8F3FC] disabled:opacity-50"
+                                        >
+                                            Cancel
+                                        </button>
+
+                                        <button
+                                            type="submit"
+                                            disabled={saving || projects.length === 0}
+                                            className="rounded-full bg-[#5B426F] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#49345C] disabled:cursor-not-allowed disabled:opacity-60"
+                                        >
+                                            {saving
+                                                ? "Saving..."
+                                                : editingId
+                                                ? "Update task"
+                                                : "Create task"}
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
-
-                            {/* Status */}
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700">
-                                    Status
-                                </label>
-
-                                <select
-                                    name="status"
-                                    value={formData.status}
-                                    onChange={handleChange}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                                >
-                                    <option value="PENDING">
-                                        Pending
-                                    </option>
-                                    <option value="IN_PROGRESS">
-                                        In Progress
-                                    </option>
-                                    <option value="COMPLETED">
-                                        Completed
-                                    </option>
-                                </select>
-                            </div>
-
-                            {/* Due date */}
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700">
-                                    Due Date
-                                </label>
-
-                                <input
-                                    type="date"
-                                    name="due_date"
-                                    value={formData.due_date}
-                                    onChange={handleChange}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                                />
-                            </div>
-
-                            {/* Submit */}
-                            <div className="flex items-end">
-                                <button
-                                    type="submit"
-                                    disabled={saving}
-                                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    {saving
-                                        ? "Saving..."
-                                        : editingId
-                                        ? "Update Task"
-                                        : "Create Task"}
-                                </button>
-                            </div>
-                        </form>
-                    </section>
+                        </div>
+                    )}
 
                     {/* Search and filters */}
-                    <section className="mb-6 rounded-lg bg-white p-5 shadow-sm">
-                        <div className="grid gap-4 md:grid-cols-3">
+                    <div className="mb-8 grid gap-3 md:grid-cols-[1fr_200px_200px]">
+                        <div className="relative">
+                            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#A596B0]">
+                                <Icon name="search" />
+                            </span>
 
-                            {/* Search */}
                             <input
                                 type="text"
-                                placeholder="Search tasks..."
+                                placeholder="Search tasks"
+                                aria-label="Search tasks"
                                 value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
-                                className="rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                                onChange={(event) => setSearch(event.target.value)}
+                                className="w-full rounded-full border border-[#E1D3EE] bg-white py-3 pl-11 pr-4 text-sm text-[#30203D] shadow-sm outline-none transition placeholder:text-[#A596B0] focus:border-[#A58ACB] focus:ring-2 focus:ring-[#EDE2F5]"
                             />
-
-                            {/* Status filter */}
-                            <select
-                                value={statusFilter}
-                                onChange={(event) =>
-                                    setStatusFilter(event.target.value)
-                                }
-                                className="rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                            >
-                                <option value="">
-                                    All Statuses
-                                </option>
-                                <option value="PENDING">
-                                    Pending
-                                </option>
-                                <option value="IN_PROGRESS">
-                                    In Progress
-                                </option>
-                                <option value="COMPLETED">
-                                    Completed
-                                </option>
-                            </select>
-
-                            {/* Priority filter */}
-                            <select
-                                value={priorityFilter}
-                                onChange={(event) =>
-                                    setPriorityFilter(event.target.value)
-                                }
-                                className="rounded-md border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                            >
-                                <option value="">
-                                    All Priorities
-                                </option>
-                                <option value="LOW">Low</option>
-                                <option value="MEDIUM">Medium</option>
-                                <option value="HIGH">High</option>
-                            </select>
                         </div>
-                    </section>
+
+                        <select
+                            value={statusFilter}
+                            onChange={(event) => setStatusFilter(event.target.value)}
+                            aria-label="Filter by status"
+                            className="rounded-full border border-[#E1D3EE] bg-white px-4 py-3 text-sm font-medium text-[#493755] shadow-sm outline-none transition focus:border-[#A58ACB] focus:ring-2 focus:ring-[#EDE2F5]"
+                        >
+                            <option value="">All statuses</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="IN_PROGRESS">In progress</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+
+                        <select
+                            value={priorityFilter}
+                            onChange={(event) => setPriorityFilter(event.target.value)}
+                            aria-label="Filter by priority"
+                            className="rounded-full border border-[#E1D3EE] bg-white px-4 py-3 text-sm font-medium text-[#493755] shadow-sm outline-none transition focus:border-[#A58ACB] focus:ring-2 focus:ring-[#EDE2F5]"
+                        >
+                            <option value="">All priorities</option>
+                            <option value="LOW">Low</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="HIGH">High</option>
+                        </select>
+                    </div>
+
+                    {/* List heading */}
+                    <div className="mb-5 flex items-center justify-between">
+                        <h2 className="text-xl font-extrabold text-[#2E1F3C]">
+                            Your tasks
+                        </h2>
+
+                        <span className="rounded-full bg-[#EDE2F5] px-3 py-1 text-sm font-semibold text-[#6D4B8D]">
+                            {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
+                        </span>
+                    </div>
 
                     {/* Task list */}
                     {loading ? (
-                        <div className="rounded-lg bg-white p-8 text-center">
-                            <p className="text-gray-500">
-                                Loading tasks...
-                            </p>
+                        <div className="grid gap-5 md:grid-cols-2">
+                            {[0, 1].map((i) => (
+                                <div
+                                    key={i}
+                                    className="h-64 animate-pulse rounded-2xl bg-[#EEE6F4]"
+                                />
+                            ))}
                         </div>
                     ) : tasks.length === 0 ? (
-                        <div className="rounded-lg bg-white p-8 text-center">
-                            <p className="text-gray-500">
-                                No tasks found.
+                        <div className="rounded-2xl border border-dashed border-[#D8C6E7] bg-white px-6 py-14 text-center">
+                            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E5F0FF] text-[#4775A9]">
+                                <Icon name="list" className="h-7 w-7" />
+                            </span>
+
+                            <h3 className="mt-5 text-lg font-bold text-[#2E1F3C]">
+                                {hasFilters ? "No matching tasks" : "No tasks yet"}
+                            </h3>
+
+                            <p className="mx-auto mt-2 max-w-md text-sm text-[#877792]">
+                                {hasFilters
+                                    ? "Try a different search or clear the filters."
+                                    : "Add a task to start organizing your work."}
                             </p>
+
+                            {!hasFilters && (
+                                <button
+                                    type="button"
+                                    onClick={handleAddTask}
+                                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#5B426F] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#49345C]"
+                                >
+                                    <Icon name="plus" />
+                                    Add your first task
+                                </button>
+                            )}
                         </div>
                     ) : (
                         <div className="grid gap-5 md:grid-cols-2">
@@ -492,9 +652,7 @@ export default function TasksPage() {
                                 <TaskCard
                                     key={task.id}
                                     task={task}
-                                    projectName={getProjectName(
-                                        task.project_id
-                                    )}
+                                    projectName={getProjectName(task.project_id)}
                                     onEdit={handleEdit}
                                     onDelete={handleDelete}
                                     onComplete={handleComplete}
@@ -502,83 +660,121 @@ export default function TasksPage() {
                             ))}
                         </div>
                     )}
-                </div>
-            </main>
-        </AuthGuard>
+                </main>
+            </div>
+        </>
     );
 }
 
+/* ---------- Task card ---------- */
 
-// Reusable task card
-function TaskCard({
-    task,
-    projectName,
-    onEdit,
-    onDelete,
-    onComplete
-}) {
-    const formatStatus = (status) => {
-        return status.replace("_", " ");
+function TaskCard({ task, projectName, onEdit, onDelete, onComplete }) {
+    const formatDate = (date) => {
+        if (!date) return "No due date";
+
+        const parsedDate = new Date(date);
+
+        if (Number.isNaN(parsedDate.getTime())) {
+            return String(date).substring(0, 10);
+        }
+
+        return parsedDate.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+        });
     };
 
-    return (
-        <div className="rounded-lg bg-white p-5 shadow-sm">
+    const status = task.status || "PENDING";
+    const priority = task.priority || "MEDIUM";
 
-            <div className="mb-3 flex items-start justify-between gap-4">
-                <div>
-                    <h3 className="text-lg font-semibold text-gray-900">
+    const statusStyle = STATUS_STYLES[status] || STATUS_STYLES.PENDING;
+    const priorityStyle = PRIORITY_STYLES[priority] || PRIORITY_STYLES.MEDIUM;
+
+    return (
+        <div className="flex h-full flex-col rounded-2xl border border-[#E8DDF0] bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#D6C4E5] hover:shadow-md">
+            {/* Title and priority */}
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h3 className="break-words text-lg font-bold text-[#2E1F3C]">
                         {task.name}
                     </h3>
 
-                    <p className="mt-1 text-sm text-gray-500">
-                        {projectName}
+                    <p className="mt-1.5 flex items-center gap-1.5 text-sm text-[#877792]">
+                        <Icon name="folder" className="h-3.5 w-3.5 shrink-0" />
+                        <span className="break-words">{projectName}</span>
                     </p>
                 </div>
 
-                <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium">
-                    {task.priority}
+                <span
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold capitalize ${priorityStyle.badge}`}
+                >
+                    <span className={`h-1.5 w-1.5 rounded-full ${priorityStyle.dot}`} />
+                    {priority.toLowerCase()}
                 </span>
             </div>
 
-            <p className="mb-4 text-sm text-gray-600">
-                {task.description || "No description"}
+            {/* Description */}
+            <p className="mt-4 min-h-10 whitespace-pre-wrap break-words text-sm leading-5 text-[#877792]">
+                {task.description || "No description provided."}
             </p>
 
-            <div className="mb-4 space-y-1 text-sm">
-                <p>
-                    <span className="font-medium">Status:</span>{" "}
-                    {formatStatus(task.status)}
-                </p>
+            {/* Status and due date */}
+            <div className="mt-4 space-y-3 rounded-xl bg-[#FAF6FD] p-3.5">
+                <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#987DAA]">
+                        Status
+                    </span>
 
-                <p>
-                    <span className="font-medium">Due Date:</span>{" "}
-                    {task.due_date
-                        ? task.due_date.substring(0, 10)
-                        : "No due date"}
-                </p>
+                    <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold capitalize ${statusStyle.badge}`}
+                    >
+                        <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
+                        {status.replaceAll("_", " ").toLowerCase()}
+                    </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#987DAA]">
+                        <Icon name="calendar" className="h-3 w-3" />
+                        Due
+                    </span>
+
+                    <span className="text-right text-sm font-semibold text-[#40334C]">
+                        {formatDate(task.due_date)}
+                    </span>
+                </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            {/* Actions */}
+            <div className="mt-auto flex flex-wrap gap-2 pt-5">
                 <button
+                    type="button"
                     onClick={() => onEdit(task)}
-                    className="rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#D6C4E5] px-3 py-2.5 text-sm font-bold text-[#644C78] transition hover:bg-[#F5EFFA]"
                 >
+                    <Icon name="edit" />
                     Edit
                 </button>
 
-                {task.status !== "COMPLETED" && (
+                {status !== "COMPLETED" && (
                     <button
+                        type="button"
                         onClick={() => onComplete(task)}
-                        className="rounded-md bg-green-600 px-3 py-2 text-sm text-white hover:bg-green-700"
+                        className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#E4F4E8] px-3 py-2.5 text-sm font-bold text-[#2F7A47] transition hover:bg-[#D3EEDC]"
                     >
+                        <Icon name="check" />
                         Complete
                     </button>
                 )}
 
                 <button
+                    type="button"
                     onClick={() => onDelete(task.id)}
-                    className="rounded-md bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-700"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#FBECEE] px-3 py-2.5 text-sm font-bold text-[#B64E5D] transition hover:bg-[#F7DDE1]"
                 >
+                    <Icon name="trash" />
                     Delete
                 </button>
             </div>
