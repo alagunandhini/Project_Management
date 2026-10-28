@@ -106,36 +106,42 @@ export default function ProjectsPage() {
     const [error, setError] = useState("");
 
     // Load projects from the backend
-    const fetchProjects = async () => {
-        try {
-            setLoading(true);
-            setError("");
+    const [reloadCount, setReloadCount] = useState(0);
 
-            const response = await api.get("/projects", {
-                params: {
-                    search: search || undefined,
-                    status: statusFilter || undefined,
-                },
-            });
+// Call this after create / update / delete to refresh the list
+const reloadProjects = () => {
+    setLoading(true);
+    setReloadCount((count) => count + 1);
+};
 
+// Load projects from the backend
+useEffect(() => {
+    let ignore = false;
+
+    api
+        .get("/projects", {
+            params: {
+                search: search || undefined,
+                status: statusFilter || undefined,
+            },
+        })
+        .then((response) => {
+            if (ignore) return;
             setProjects(response.data);
-        } catch (error) {
+            setError("");
+        })
+        .catch((error) => {
+            if (ignore) return;
             setError(getApiErrorMessage(error, "Failed to load projects"));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchProjects();
-    }, [search, statusFilter]);
-
-    const handleChange = (event) => {
-        setFormData({
-            ...formData,
-            [event.target.name]: event.target.value,
+        })
+        .finally(() => {
+            if (!ignore) setLoading(false);
         });
+
+    return () => {
+        ignore = true;
     };
+}, [search, statusFilter, reloadCount]);
 
     // Open a fresh form when adding a project
     const handleAddProject = () => {
@@ -176,7 +182,7 @@ export default function ProjectsPage() {
             resetForm();
             setShowForm(false);
 
-            await fetchProjects();
+            reloadProjects();;
         } catch (error) {
             setError(getApiErrorMessage(error, "Failed to save project"));
         } finally {
@@ -218,7 +224,7 @@ export default function ProjectsPage() {
         try {
             setError("");
             await api.delete(`/projects/${id}`);
-            await fetchProjects();
+           reloadProjects();
         } catch (error) {
             setError(getApiErrorMessage(error, "Failed to delete project"));
         }

@@ -4,13 +4,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-
 export default function AuthGuard({ children }) {
     const router = useRouter();
     const [checking, setChecking] = useState(true);
 
     useEffect(() => {
-        // Check whether the user has a saved JWT token.
         const token = localStorage.getItem("token");
 
         if (!token) {
@@ -18,10 +16,14 @@ export default function AuthGuard({ children }) {
             return;
         }
 
-        setChecking(false);
+        // Let React update the state after the current effect finishes.
+        const timer = setTimeout(() => {
+            setChecking(false);
+        }, 0);
+
+        return () => clearTimeout(timer);
     }, [router]);
 
-    // Avoid showing protected content before checking authentication.
     if (checking) {
         return (
             <div className="flex min-h-screen items-center justify-center">
@@ -32,10 +34,5 @@ export default function AuthGuard({ children }) {
         );
     }
 
-    return (
-        <>
-            {children}
-           
-        </>
-    );
+    return <>{children}</>;
 }

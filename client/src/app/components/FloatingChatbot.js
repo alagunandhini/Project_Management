@@ -65,12 +65,11 @@ export default function FloatingChatbot() {
 
     const onAssistantPage = pathname === "/assistant";
 
-    // Close the popup when you go to the full page, so it isn't left open
-    // behind you when you come back.
-    useEffect(() => {
-        if (onAssistantPage) setIsOpen(false);
-    }, [onAssistantPage]);
-
+// Close the popup when you go to the full page, so it isn't left open
+// behind you when you come back.
+if (onAssistantPage && isOpen) {
+    setIsOpen(false);
+}
     // Press Escape to close.
     useEffect(() => {
         if (!isOpen) return;

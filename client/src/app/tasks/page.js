@@ -129,45 +129,63 @@ export default function TasksPage() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
-    // Get projects for the project dropdown
-    const fetchProjects = async () => {
-        try {
-            const response = await api.get("/projects");
-            setProjects(response.data);
-        } catch (error) {
-            setError(getApiErrorMessage(error, "Failed to load projects"));
-        }
+  const [reloadCount, setReloadCount] = useState(0);
+
+// Call this after create / update / delete / complete to refresh the list
+const reloadTasks = () => {
+    setError("");
+    setLoading(true);
+    setReloadCount((count) => count + 1);
+};
+
+// Get projects for the project dropdown (runs once)
+useEffect(() => {
+    let ignore = false;
+
+    api
+        .get("/projects")
+        .then((response) => {
+            if (!ignore) setProjects(response.data);
+        })
+        .catch((error) => {
+            if (!ignore) {
+                setError(getApiErrorMessage(error, "Failed to load projects"));
+            }
+        });
+
+    return () => {
+        ignore = true;
     };
+}, []);
 
-    // Get tasks using the selected filters
-    const fetchTasks = async () => {
-        try {
-            setLoading(true);
-            setError("");
+// Get tasks using the selected filters
+useEffect(() => {
+    let ignore = false;
 
-            const response = await api.get("/tasks", {
-                params: {
-                    search: search || undefined,
-                    status: statusFilter || undefined,
-                    priority: priorityFilter || undefined,
-                },
-            });
+    api
+        .get("/tasks", {
+            params: {
+                search: search || undefined,
+                status: statusFilter || undefined,
+                priority: priorityFilter || undefined,
+            },
+        })
+        .then((response) => {
+            if (!ignore) setTasks(response.data);
+        })
+        .catch((error) => {
+            if (!ignore) {
+                setError(getApiErrorMessage(error, "Failed to load tasks"));
+            }
+        })
+        .finally(() => {
+            if (!ignore) setLoading(false);
+        });
 
-            setTasks(response.data);
-        } catch (error) {
-            setError(getApiErrorMessage(error, "Failed to load tasks"));
-        } finally {
-            setLoading(false);
-        }
+    return () => {
+        ignore = true;
     };
-
-    useEffect(() => {
-        fetchProjects();
-    }, []);
-
-    useEffect(() => {
-        fetchTasks();
-    }, [search, statusFilter, priorityFilter]);
+}, [search, statusFilter, priorityFilter, reloadCount]);
 
     // Update form fields
     const handleChange = (event) => {
@@ -226,7 +244,7 @@ export default function TasksPage() {
             resetForm();
             setShowForm(false);
 
-            await fetchTasks();
+            reloadTasks();
         } catch (error) {
             setError(getApiErrorMessage(error, "Failed to save task"));
         } finally {
@@ -262,7 +280,7 @@ export default function TasksPage() {
         try {
             setError("");
             await api.delete(`/tasks/${id}`);
-            await fetchTasks();
+         reloadTasks();
         } catch (error) {
             setError(getApiErrorMessage(error, "Failed to delete task"));
         }
@@ -281,8 +299,7 @@ export default function TasksPage() {
                 status: "COMPLETED",
                 due_date: task.due_date ? task.due_date.substring(0, 10) : "",
             });
-
-            await fetchTasks();
+reloadTasks();
         } catch (error) {
             setError(getApiErrorMessage(error, "Failed to complete task"));
         }
