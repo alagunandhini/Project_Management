@@ -143,6 +143,16 @@ useEffect(() => {
     };
 }, [search, statusFilter, reloadCount]);
 
+    // Update the form as the user types
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+
+        setFormData((previous) => ({
+            ...previous,
+            [name]: value,
+        }));
+    };
+
     // Open a fresh form when adding a project
     const handleAddProject = () => {
         resetForm();
