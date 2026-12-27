@@ -25,3 +25,7 @@ jobs:
       - name: Check frontend lint
         working-directory: client
         run: npm run lint
+
+      - name: Test backend
+        working-directory: server
+        run: npm ci && npm test

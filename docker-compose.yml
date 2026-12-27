@@ -1,5 +1,8 @@
 services:
 
+  redis:
+    image: redis:7
+
   postgres:
     image: postgres:16
     container_name: project-postgres
@@ -33,6 +36,8 @@ services:
       PORT: 5000
       JWT_SECRET: your_secret_key
       JWT_EXPIRES_IN: 1d
+      REDIS_URL: redis://redis:6379
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
 
     # Start backend after PostgreSQL is ready
     depends_on:

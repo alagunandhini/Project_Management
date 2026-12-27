@@ -13,6 +13,7 @@ const errorHandler = require("./Middleware/errorHandler");
 
 const app = express();
 app.set("trust proxy", 1);
+const clearDashboardCache = require("./Middleware/clearCache");
 
 app.use(cors());
 app.use(express.json());
@@ -28,10 +29,10 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 
 // Project routes
-app.use("/api/projects", projectRoutes);
+app.use("/api/projects", clearDashboardCache, projectRoutes);
 
 // Task routes
-app.use("/api/tasks", taskRoutes);
+app.use("/api/tasks", clearDashboardCache, taskRoutes);
 
 // Dashboard routes
 app.use("/api/dashboard", dashboardRoutes);
@@ -41,5 +42,6 @@ app.use("/api/chat", chatRoutes);
 
 // Handle errors that reach the application level
 app.use(errorHandler);
+
 
 module.exports = app;
